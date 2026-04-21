@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block extra_css %}
+<style>
+  .back-link { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 1.5rem; }
+  .back-link:hover { color: var(--accent); }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start; }
+  @media(max-width: 768px) { .detail-grid { grid-template-columns: 1fr; } }
+
+  .detail-main h1 { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin: 0.75rem 0 1rem; }
+  .detail-main p { color: var(--text-muted); line-height: 1.7; font-size: 1rem; }
+
+  .detail-sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 1.5rem; position: sticky; top: calc(var(--nav-h) + 1rem); }
+  .detail-sidebar h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; }
+
+  .info-row { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .info-row:last-of-type { border-bottom: none; }
+  .info-icon { width: 36px; height: 36px; background: rgba(108,99,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--accent); }
+  .info-label { font-size: 0.74rem; color: var(--text-muted); font-weight: 500; }
+  .info-val { font-size: 0.92rem; font-weight: 500; margin-top: 0.1rem; }
+
+  .cap-bar { height: 8px; background: var(--border); border-radius: 4px; margin: 1rem 0 0.5rem; overflow: hidden; }
+  .cap-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .cap-fill.hi { background: var(--accent2); }
+  .register-btn { width: 100%; justify-content: center; padding: 0.8rem; margin-top: 1.25rem; font-size: 1rem; }
+</style>
+{% endblock %}
+{% block content %}
+<a href="{{ url_for('events') }}" class="back-link"><i class="fas fa-arrow-left"></i> Back to Events</a>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <span class="badge badge-{{ event.category|lower }}">{{ event.category }}</span>
+    <h1>{{ event.title }}</h1>
+    <p>{{ event.description }}</p>
+  </div>
+
+  <div class="detail-sidebar">
+    <h3>Event Info</h3>
+    <div class="info-row">
+      <div class="info-icon"><i class="fas fa-calendar"></i></div>
+      <div><div class="info-label">Date</div><div class="info-val">{{ event.date.strftime('%B %d, %Y') }}</div></div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon"><i class="fas fa-clock"></i></div>
+      <div><div class="info-label">Time</div><div class="info-val">{{ event.date.strftime('%I:%M %p') }}</div></div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon"><i class="fas fa-location-dot"></i></div>
+      <div><div class="info-label">Venue</div><div class="info-val">{{ event.venue }}</div></div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon"><i class="fas fa-users"></i></div>
+      <div>
+        <div class="info-label">Capacity</div>
+        <div class="info-val">{{ event.registered_count }} / {{ event.capacity }} registered</div>
+        <div class="cap-bar">
+          <div class="cap-fill {% if (event.registered_count/event.capacity*100) > 75 %}hi{% endif %}"
+               style="width: {{ (event.registered_count/event.capacity*100)|int }}%"></div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted)">{{ event.spots_left }} spots remaining</div>
+      </div>
+    </div>
+
+    {% if session.get('user_id') %}
+      {% if is_registered %}
+        <div class="btn btn-success register-btn"><i class="fas fa-circle-check"></i> You're Registered!</div>
+        <form method="POST" action="{{ url_for('cancel_registration', event_id=event.id) }}" onsubmit="return confirm('Cancel your registration?')">
+          <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center; margin-top:0.5rem;">Cancel Registration</button>
+        </form>
+      {% elif event.is_full %}
+        <div class="btn register-btn" style="background:var(--surface2); color:var(--text-muted); cursor:default;">Event is Full</div>
+      {% else %}
+        <form method="POST" action="{{ url_for('register_event', event_id=event.id) }}">
+          <button type="submit" class="btn btn-primary register-btn"><i class="fas fa-plus"></i> Register for Event</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <a href="{{ url_for('login') }}" class="btn btn-primary register-btn"><i class="fas fa-right-to-bracket"></i> Login to Register</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

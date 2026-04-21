@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block extra_css %}
+<style>
+  .page-header { margin-bottom: 2rem; }
+  .page-header h1 { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; margin-bottom: 0.25rem; }
+  .page-header p { color: var(--text-muted); }
+
+  .filters {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.25rem 1.5rem;
+    display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;
+    margin-bottom: 2rem;
+  }
+  .filters .form-group { margin: 0; flex: 1; min-width: 180px; }
+  .filters input, .filters select { background: var(--bg); }
+
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+  .event-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+  .event-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .event-card-top { padding: 1.25rem 1.25rem 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .event-card-body { padding: 0.75rem 1.25rem 1.25rem; }
+  .event-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin: 0.6rem 0 0.5rem; }
+  .event-desc { color: var(--text-muted); font-size: 0.84rem; line-height: 1.5; margin-bottom: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .event-meta span { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+  .event-meta span i { color: var(--accent); width: 12px; }
+  .cap-bar { height: 4px; background: var(--border); border-radius: 2px; margin: 0.8rem 0 0.3rem; overflow: hidden; }
+  .cap-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+  .cap-fill.hi { background: var(--accent2); }
+  .cap-text { font-size: 0.74rem; color: var(--text-muted); margin-bottom: 1rem; }
+  .card-actions { display: flex; gap: 0.5rem; }
+  .empty { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>All Events</h1>
+  <p>Browse and register for upcoming college events.</p>
+</div>
+
+<form method="GET" class="filters">
+  <div class="form-group">
+    <label>Search</label>
+    <input type="text" name="search" placeholder="Search events..." value="{{ search }}" />
+  </div>
+  <div class="form-group">
+    <label>Category</label>
+    <select name="category">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+  <a href="{{ url_for('events') }}" class="btn btn-outline"><i class="fas fa-rotate-left"></i> Reset</a>
+</form>
+
+<div class="events-grid">
+  {% for event in events %}
+  {% set pct = (event.registered_count / event.capacity * 100)|int %}
+  <div class="event-card">
+    <div class="event-card-top">
+      <span class="badge badge-{{ event.category|lower }}">{{ event.category }}</span>
+      {% if event.is_full %}<span class="badge" style="background:rgba(255,101,132,0.2);color:var(--accent2)">FULL</span>{% endif %}
+    </div>
+    <div class="event-card-body">
+      <div class="event-title">{{ event.title }}</div>
+      <div class="event-desc">{{ event.description }}</div>
+      <div class="event-meta">
+        <span><i class="fas fa-calendar"></i>{{ event.date.strftime('%b %d, %Y') }}</span>
+        <span><i class="fas fa-clock"></i>{{ event.date.strftime('%I:%M %p') }}</span>
+        <span><i class="fas fa-location-dot"></i>{{ event.venue }}</span>
+      </div>
+      <div class="cap-bar"><div class="cap-fill {% if pct > 75 %}hi{% endif %}" style="width:{{ pct }}%"></div></div>
+      <div class="cap-text">{{ event.spots_left }} of {{ event.capacity }} spots remaining</div>
+      <div class="card-actions">
+        <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-outline">Details</a>
+        {% if session.get('user_id') %}
+          {% if event.id in registered_event_ids %}
+            <span class="btn btn-success"><i class="fas fa-check"></i> Registered</span>
+          {% elif not event.is_full %}
+            <form method="POST" action="{{ url_for('register_event', event_id=event.id) }}">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Register</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty" style="grid-column: 1/-1">
+    <i class="fas fa-calendar-xmark" style="font-size:3rem; margin-bottom:1rem; display:block"></i>
+    No events found matching your filters.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

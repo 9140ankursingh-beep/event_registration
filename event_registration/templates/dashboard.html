@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_css %}
+<style>
+  .dash-header { margin-bottom: 2rem; }
+  .dash-header h1 { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+  .dash-header p { color: var(--text-muted); }
+
+  .stats-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem 1.5rem; }
+  .stat-card .num { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent); }
+  .stat-card .lbl { font-size: 0.82rem; color: var(--text-muted); }
+
+  .section-title { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; }
+  .reg-list { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 3rem; }
+  .reg-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  }
+  .reg-info h4 { font-weight: 600; margin-bottom: 0.25rem; }
+  .reg-info p { font-size: 0.82rem; color: var(--text-muted); }
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+  .event-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; transition: border-color 0.2s; }
+  .event-card:hover { border-color: var(--accent); }
+  .event-card h4 { font-family: 'Syne', sans-serif; font-weight: 700; margin: 0.5rem 0 0.4rem; }
+  .event-card p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+  .event-card .actions { margin-top: 1rem; display: flex; gap: 0.5rem; }
+  .empty { color: var(--text-muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; padding: 2rem; text-align: center; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash-header">
+  <h1>Hello, {{ user.name.split()[0] }} 👋</h1>
+  <p>Manage your event registrations and explore new events.</p>
+</div>
+
+<div class="stats-cards">
+  <div class="stat-card"><div class="num">{{ my_registrations|length }}</div><div class="lbl">Registered Events</div></div>
+  <div class="stat-card"><div class="num">{{ all_events|length }}</div><div class="lbl">Total Events</div></div>
+  <div class="stat-card" style="border-color: rgba(67,233,123,0.3)"><div class="num" style="color:var(--accent3)">Active</div><div class="lbl">Account Status</div></div>
+</div>
+
+<div class="section-title">My Registrations</div>
+<div class="reg-list">
+  {% for reg in my_registrations %}
+  <div class="reg-item">
+    <div class="reg-info">
+      <span class="badge badge-{{ reg.event.category|lower }}">{{ reg.event.category }}</span>
+      <h4>{{ reg.event.title }}</h4>
+      <p><i class="fas fa-calendar" style="color:var(--accent)"></i> {{ reg.event.date.strftime('%b %d, %Y at %I:%M %p') }} &nbsp;|&nbsp; <i class="fas fa-location-dot" style="color:var(--accent)"></i> {{ reg.event.venue }}</p>
+      <p style="font-size:0.75rem; margin-top:0.2rem; color:var(--text-muted)">Registered on {{ reg.registered_at.strftime('%b %d, %Y') }}</p>
+    </div>
+    <form method="POST" action="{{ url_for('cancel_registration', event_id=reg.event.id) }}" onsubmit="return confirm('Cancel registration for this event?')">
+      <button class="btn btn-danger" type="submit"><i class="fas fa-xmark"></i> Cancel</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="empty">
+    <i class="fas fa-calendar-xmark" style="font-size:2rem; margin-bottom:0.75rem; display:block; color:var(--text-muted)"></i>
+    You haven't registered for any events yet.<br>
+    <a href="{{ url_for('events') }}" class="btn btn-primary" style="margin-top:1rem; display:inline-flex">Browse Events</a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="section-title">All Events</div>
+<div class="events-grid">
+  {% for event in all_events %}
+  <div class="event-card">
+    <span class="badge badge-{{ event.category|lower }}">{{ event.category }}</span>
+    <h4>{{ event.title }}</h4>
+    <p><i class="fas fa-calendar" style="color:var(--accent)"></i> {{ event.date.strftime('%b %d, %Y') }}</p>
+    <p><i class="fas fa-location-dot" style="color:var(--accent)"></i> {{ event.venue }}</p>
+    <p><i class="fas fa-users" style="color:var(--accent)"></i> {{ event.spots_left }} / {{ event.capacity }} spots left</p>
+    <div class="actions">
+      <a href="{{ url_for('event_detail', event_id=event.id) }}" class="btn btn-outline">Details</a>
+      {% if event.id in registered_event_ids %}
+        <span class="btn btn-success"><i class="fas fa-check"></i> Registered</span>
+      {% elif not event.is_full %}
+        <form method="POST" action="{{ url_for('register_event', event_id=event.id) }}">
+          <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Register</button>
+        </form>
+      {% else %}
+        <span class="btn" style="background:var(--surface2); color:var(--text-muted); cursor:default">Full</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
